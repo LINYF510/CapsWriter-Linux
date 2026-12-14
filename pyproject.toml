@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capswriter-linux"
+version = "1.0.0"
+description = "Linux/Wayland 本地长按语音识别与文字注入工具"
+requires-python = ">=3.10"
+dependencies = [
+    "sherpa-onnx>=2.0.4,<3",
+    "numpy>=2.0",
+    "sounddevice>=0.5.6",
+    "evdev>=1.9,<3",
+]
+
+[project.scripts]
+capswriter-linux = "capswriter_linux.app:main"
+
+[tool.setuptools.packages.find]
+include = ["capswriter_linux*"]
