@@ -1,4 +1,4 @@
-from capswriter_linux.app import main
+from capswriter_linux.cli import main
 
 
 if __name__ == "__main__":

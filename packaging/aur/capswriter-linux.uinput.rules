@@ -1,0 +1,5 @@
+# 允许当前本地活动会话创建内核虚拟键盘（用于 Ctrl+V 上屏）。
+# uaccess 由 systemd-logind 在用户登录时动态授予 ACL，退出会话后收回；
+# 不需要把用户加入 input 组，也不授予读取物理键盘的权限。
+# 文件名必须排在 73-seat-late.rules 之前，uaccess 才会在本次设备事件中生效。
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

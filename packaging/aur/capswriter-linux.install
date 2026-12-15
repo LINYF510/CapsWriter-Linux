@@ -1,0 +1,9 @@
+post_install() {
+  # 尽量让 uinput 在安装后立即可用；udev 规则由 pacman 的 systemd hook 重载。
+  modprobe uinput 2>/dev/null || true
+  echo "==> 若自动上屏不可用，请注销并重新登录，使 uinput uaccess 权限生效。"
+}
+
+post_upgrade() {
+  post_install
+}

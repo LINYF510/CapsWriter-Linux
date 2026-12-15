@@ -1,0 +1,49 @@
+# Maintainer: LINYF510
+pkgname=capswriter-linux
+_pkgname=CapsWriter-Linux
+pkgver=1.1.0
+pkgrel=1
+pkgdesc="Offline voice input for Wayland: hotkey recording, recognized text copied and pasted via uinput or wtype"
+arch=('x86_64')
+url="https://github.com/LINYF510/CapsWriter-Linux"
+license=('MIT')
+depends=('python' 'portaudio' 'wl-clipboard' 'wtype' 'libnotify')
+makedepends=('python-pip' 'gcc')
+install="$pkgname.install"
+# 发布前在 packaging/aur 目录执行 updpkgsums 生成真实校验值
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "capswriter-linux.service"
+        "capswriter-linux.uinput.rules"
+        "capswriter-linux.modules-load")
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+
+package() {
+  cd "$_pkgname-$pkgver"
+
+  # Python 依赖（sherpa-onnx、numpy、sounddevice、evdev）安装到独立目录，
+  # 避免依赖尚未打包的 Arch 软件包，也不污染系统 site-packages。
+  python -m pip install --no-cache-dir --no-warn-script-location \
+    --target="$pkgdir/opt/capswriter-linux/lib" .
+
+  install -dm755 "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/capswriter-linux" <<'EOF'
+#!/bin/sh
+export PYTHONPATH="/opt/capswriter-linux/lib${PYTHONPATH:+:$PYTHONPATH}"
+exec /usr/bin/python -m capswriter_linux.cli "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/capswriter-linux"
+
+  install -Dm644 "$srcdir/capswriter-linux.service" \
+    "$pkgdir/usr/lib/systemd/user/capswriter-linux.service"
+
+  # 72 必须早于 73-seat-late.rules，logind 的 uaccess 才会处理 uinput。
+  install -Dm644 "$srcdir/capswriter-linux.uinput.rules" \
+    "$pkgdir/usr/lib/udev/rules.d/72-capswriter-linux-uinput.rules"
+  install -Dm644 "$srcdir/capswriter-linux.modules-load" \
+    "$pkgdir/usr/lib/modules-load.d/capswriter-linux.conf"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

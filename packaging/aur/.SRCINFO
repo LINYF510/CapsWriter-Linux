@@ -1,0 +1,25 @@
+pkgbase = capswriter-linux
+	pkgdesc = Offline voice input for Wayland: hotkey recording, recognized text copied and pasted via uinput or wtype
+	pkgver = 1.1.0
+	pkgrel = 1
+	url = https://github.com/LINYF510/CapsWriter-Linux
+	install = capswriter-linux.install
+	arch = x86_64
+	license = MIT
+	makedepends = python-pip
+	makedepends = gcc
+	depends = python
+	depends = portaudio
+	depends = wl-clipboard
+	depends = wtype
+	depends = libnotify
+	source = capswriter-linux-1.1.0.tar.gz::https://github.com/LINYF510/CapsWriter-Linux/archive/refs/tags/v1.1.0.tar.gz
+	source = capswriter-linux.service
+	source = capswriter-linux.uinput.rules
+	source = capswriter-linux.modules-load
+	sha256sums = SKIP
+	sha256sums = SKIP
+	sha256sums = SKIP
+	sha256sums = SKIP
+
+pkgname = capswriter-linux
