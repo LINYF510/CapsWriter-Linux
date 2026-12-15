@@ -15,10 +15,10 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         "capswriter-linux.service"
         "capswriter-linux.uinput.rules"
         "capswriter-linux.modules-load")
-sha256sums=('SKIP'
-            'SKIP'
-            'SKIP'
-            'SKIP')
+sha256sums=('1bb276f1a1cb5cc0bfa5a49551ad9234875dfbc85b1f323d9e03683586b842a1'
+            'e2cf79a32e22b99db17f6eb29a2db759861cd231b65f8751b24ba70c7a7e7970'
+            '859163efcd384021c8ee0ce262324b1288efcd30f4157376e0910192022cd288'
+            'a771c9695d7283f7771adc00b680bd27391e6ac00e9fd026f4796067ee9a87eb')
 
 package() {
   cd "$_pkgname-$pkgver"
@@ -27,6 +27,9 @@ package() {
   # 避免依赖尚未打包的 Arch 软件包，也不污染系统 site-packages。
   python -m pip install --no-cache-dir --no-warn-script-location \
     --target="$pkgdir/opt/capswriter-linux/lib" .
+
+  # pip 会在 direct_url.json 中写入构建时的源码绝对路径，发行包不需要它。
+  rm -f "$pkgdir"/opt/capswriter-linux/lib/*.dist-info/direct_url.json
 
   install -dm755 "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/capswriter-linux" <<'EOF'

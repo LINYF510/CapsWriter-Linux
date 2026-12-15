@@ -7,3 +7,9 @@ dist/
 .pytest_cache/
 models/SenseVoiceSmall/
 *.part
+
+# AUR 本地构建产物
+packaging/aur/*.tar.gz
+packaging/aur/*.pkg.tar.zst
+packaging/aur/src/
+packaging/aur/pkg/
