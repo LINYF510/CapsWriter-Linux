@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capswriter-linux"
-version = "1.1.0"
+version = "1.2.0"
 description = "Linux/Wayland 本地离线语音输入工具：快捷键切换录音，识别结果复制并自动上屏"
 requires-python = ">=3.10"
 dependencies = [
@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.0",
     "sounddevice>=0.5.6",
     "evdev>=1.9,<3",
+    "tomli>=1.1; python_version < '3.11'",
 ]
 
 [project.scripts]

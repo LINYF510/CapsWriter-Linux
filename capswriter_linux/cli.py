@@ -1,4 +1,7 @@
 import argparse
+import sys
+
+from .errors import ConfigError
 
 
 def main() -> int:
@@ -26,15 +29,26 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    if args.command in (None, "daemon"):
-        from .daemon import run_daemon
+    try:
+        if args.command in (None, "daemon"):
+            from .daemon import run_daemon
 
-        return run_daemon(evdev_hotkey=getattr(args, "evdev_hotkey", False))
-    if args.command == "download-model":
-        from .model_fetch import main as download_main
+            return run_daemon(evdev_hotkey=getattr(args, "evdev_hotkey", False))
+        if args.command == "download-model":
+            from .model_fetch import main as download_main
 
-        return download_main()
+            return download_main()
 
-    from .client import send
+        from .client import send
 
-    return send(args.command)
+        return send(args.command)
+    except Exception as exc:
+        # 配置错误应给出具体文件和字段，而不是完整 Traceback。
+        if isinstance(exc, ConfigError):
+            print(f"配置错误：{exc}", file=sys.stderr, flush=True)
+            return 2
+        raise
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

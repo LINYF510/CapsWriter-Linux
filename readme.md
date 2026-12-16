@@ -11,7 +11,7 @@
 - SenseVoice Small 本地离线识别，支持中文、英语、日语、韩语和粤语
 - 常驻守护进程 + `toggle`/`start`/`stop` 命令，快捷键交给桌面环境绑定
 - 三种触发方式：toggle 按两次（通用零权限）、release 绑定长按（umbriel/新版 niri/Hyprland 零权限）、evdev 长按（任意系统，uaccess 最小授权）
-- 模型首次使用自动下载，按需加载，连续 5 分钟未使用自动卸载
+- 模型首次使用自动下载，按需加载，默认闲置 5 分钟后自动卸载（可配置）
 - 识别结果保留在剪贴板，优先通过 uinput 模拟 Ctrl+V 粘贴上屏，`wtype` 作为回退；粘贴不经过输入法预编辑。自动上屏不可用时退化为剪贴板 + 桌面通知
 - 单进程守护，无图形界面、无云端请求
 
@@ -21,18 +21,22 @@
 
 - Linux + Wayland。uinput 上屏不依赖合成器的虚拟键盘协议；`wtype` 回退需要合成器支持该协议（KDE Plasma、Sway、Hyprland 等），GNOME 上可能只能使用剪贴板
 - Python 3.10 或更高版本
-- `wl-copy`（软件包 `wl-clipboard`）、`wtype`、`notify-send`（软件包 `libnotify`）
+- `wl-copy`（软件包 `wl-clipboard`）
+- 可选：`wtype`（Wayland 回退上屏/逐字键入）、`notify-send`（软件包 `libnotify`，桌面通知）
 - 可选但推荐：`uinput` 内核模块及当前会话的 `/dev/uinput` 写权限（AUR 包自动配置）
+- Python 依赖：`numpy`、`evdev`、`sounddevice`、`sherpa-onnx`；Python 3.10 还需要 `tomli`
 
 ## 安装
 
-### 从 AUR 安装（推荐，即装即用）
+### 从 AUR 安装（推荐）
 
 ```bash
 paru -S capswriter-linux
 ```
 
-AUR 包会自动安装并加载 `uinput` 所需的 uaccess 规则。通常重新登录一次后权限生效；如果守护进程日志提示 `uinput 不可用`，注销并重新登录即可。快捷键仍需按下面的说明在桌面环境中绑定。
+除官方仓库依赖外，还需要两个 AUR 依赖：`python-sounddevice` 和 `python-sherpa-onnx`（位于 `sherpa-onnx` 分包中）。推荐使用 paru/yay 等 AUR 助手自动处理；如果直接使用 `makepkg`，需要先手动构建安装这两个依赖。`python-sherpa-onnx` 首次构建会编译 C++，耗时较长。
+
+AUR 包会自动安装并加载 `uinput` 所需的 uaccess 规则。通常重新登录一次后权限生效；如果守护进程日志提示 `uinput 不可用`，注销并重新登录即可。快捷键仍需按下面的说明在桌面环境中绑定，服务也需要手动启用。
 
 ### 从源码安装
 
@@ -41,6 +45,8 @@ sudo pacman -S --needed python wl-clipboard wtype libnotify portaudio gcc
 python3 -m venv .venv
 .venv/bin/python -m pip install -e .
 ```
+
+其他发行版请安装对应的 Python 开发包、PortAudio、`wl-clipboard` 和 `sherpa-onnx`。Python 依赖记录在 `pyproject.toml` 中，虚拟环境安装不会污染系统 Python。
 
 源码安装若想使用兼容性最好的 uinput 上屏，再执行一次：
 
@@ -116,7 +122,7 @@ F8 { spawn "capswriter-linux" "toggle"; }
 
 ### 方式二：release 绑定长按（零权限，限支持的合成器）
 
-按下开始录音、松开停止识别，无需任何输入设备权限。短于 350 毫秒的录音会自动丢弃（`MIN_RECORD_SECONDS`），快速点按不会误触发。
+按下开始录音、松开停止识别，无需任何输入设备权限。短于 350 毫秒的录音会自动丢弃（`recording.min_seconds`），快速点按不会误触发。
 
 #### umbriel
 
@@ -179,7 +185,7 @@ sudo udevadm trigger --subsystem-match=input
 capswriter-linux daemon --evdev-hotkey
 ```
 
-快捷键、长按触发阈值、识别语言、模型闲置时间和推理线程数可在 [capswriter_linux/config.py](capswriter_linux/config.py) 中调整。`HOTKEY` 默认为 `"F8"`，也可改为 `"CapsLock"` 等 evdev 按键名。`HOTKEY_HOLD_SECONDS` 默认为 `0.35`，不足阈值松开不会触发。注意：`input` 组允许该用户下所有进程读取系统输入事件，请只在自己信任的设备上使用。
+evdev 热键和长按触发阈值可在用户配置文件的 `[hotkey]` 段调整。`key` 默认为 `"F8"`，也可改为 `"CapsLock"` 等 evdev 按键名；`hold_seconds` 默认为 `0.35`，不足阈值松开不会触发。注意：键盘读取权限允许该用户会话下的进程读取输入事件，请只在自己信任的设备上使用。
 
 ## 使用
 
@@ -190,31 +196,71 @@ capswriter-linux daemon --evdev-hotkey
 
 识别结果也会保留在剪贴板中，可再次手动粘贴。识别失败时不会改写剪贴板。模型保存在 `~/.local/share/capswriter-linux/models/`，也可提前运行 `capswriter-linux download-model` 预下载。
 
-上屏方式可在 [capswriter_linux/config.py](capswriter_linux/config.py) 的 `INJECT_METHOD` 调整：
+### 用户配置
 
-- `"paste"` / `"auto"`（默认）：优先 uinput，失败后回退 `wtype`，模拟 Ctrl+V。不经过输入法预编辑，也不会与你的按键逐字交错，是 fcitx5 等输入法环境下的推荐方式。
+首次运行任意 `capswriter-linux` 命令时，会自动生成：
+
+```text
+~/.config/capswriter-linux/config.toml
+```
+
+也可以通过 `XDG_CONFIG_HOME` 修改配置根目录。修改后重启守护进程生效：
+
+```bash
+systemctl --user restart capswriter-linux.service
+# 或手动运行的 daemon：停止后重新执行 capswriter-linux daemon
+```
+
+完整示例：
+
+```toml
+[hotkey]
+key = "F8"             # 仅 evdev --evdev-hotkey 模式使用
+hold_seconds = 0.35
+
+[recording]
+min_seconds = 0.35     # 更短的录音直接丢弃
+
+[output]
+method = "paste"       # paste/auto/uinput/wtype/type
+
+[model]
+# dir = "~/models/SenseVoiceSmall"  # 可选，默认使用 XDG_DATA_HOME
+idle_seconds = 300
+num_threads = 8
+language = "auto"
+```
+
+配置项也可分别调整：
+
+- `output.method = "paste"` 或 `"auto"`（默认）：优先 uinput，失败后回退 `wtype`，模拟 Ctrl+V。不经过输入法预编辑，也不会与你的按键逐字交错，是 fcitx5 等输入法环境下的推荐方式。
 - `"uinput"`：只用内核虚拟键盘。Trae、VS Code 等 Electron/Chromium 应用收不到 `wtype` 事件时使用；需要 `/dev/uinput` 权限。
 - `"wtype"`：只用 Wayland 虚拟键盘协议，不需要 uinput 权限，但部分 Electron/Chromium 应用不响应。
 - `"type"`：`wtype` 逐字键入，终端中也可输入；但字符会触发输入法预编辑，注入期间可能与物理按键交错，且 `wtype` 修改 keymap 在个别合成器上可能引发键盘映射异常，非必要不使用。
 
-终端、nvim 等 Ctrl+V 语义不同的应用请手动 Ctrl+Shift+V 粘贴（结果已在剪贴板）。如果日志显示“已发送粘贴指令”但某个应用没有反应，可先在该应用中确认物理 Ctrl+V 能粘贴，再把 `INJECT_METHOD` 固定为 `"uinput"` 并重启守护进程。
+终端、nvim 等 Ctrl+V 语义不同的应用请手动 Ctrl+Shift+V 粘贴（结果已在剪贴板）。如果日志显示“已发送粘贴指令”但某个应用没有反应，可先在该应用中确认物理 Ctrl+V 能粘贴，再把 `output.method` 固定为 `"uinput"` 并重启守护进程。
+
+模型默认保存在 `~/.local/share/capswriter-linux/models/`。如需迁移到其他磁盘，可设置 `model.dir` 为 SenseVoiceSmall 目录（包含 `model.int8.onnx` 或 `model.onnx` 与 `tokens.txt`），支持 `~` 和相对于配置文件所在目录的路径。配置文件存在未知字段、类型错误或非法值时，命令会指出具体字段并以状态码 2 退出。
 
 ## 维护者：发布 AUR
 
 打包文件在 [packaging/aur/](packaging/aur/)，包含 `PKGBUILD`、systemd 用户服务、uinput uaccess 规则、模块加载配置和安装脚本。发布流程：
 
 ```bash
-# 1. 在 GitHub 仓库打与 PKGBUILD 中 pkgver 一致的 tag（如 v1.1.0）
+# 1. 在 GitHub 仓库打与 PKGBUILD 中 pkgver 一致的 tag（如 v1.2.0）
 # 2. 生成源码校验值与 .SRCINFO
 cd packaging/aur
 updpkgsums
 makepkg --printsrcinfo > .SRCINFO
-# 3. 本地验证
+# 3. 本地验证（需先安装 AUR 依赖 python-sounddevice、python-sherpa-onnx）
 makepkg -si
+namcap capswriter-linux-*.pkg.tar.zst
 # 4. 将 PKGBUILD、.SRCINFO、.install、service、rules、modules-load 全部提交到 AUR 仓库
 ```
 
-Python 依赖被安装到 `/opt/capswriter-linux/lib`，与系统环境隔离；模型不随包分发，首次使用自动下载。
+应用通过 `python -m build --wheel --no-isolation` 构建，再由 `python-installer` 装入包内标准 Python site-packages；Python 公共依赖由 pacman 管理，不在构建时联网下载。模型不随包分发，首次使用自动下载到用户数据目录。
+
+首次注册 AUR 账号、配置 SSH、首次上传以及后续更新版本的完整操作记录见 [packaging/aur/PUBLISHING.md](packaging/aur/PUBLISHING.md)。
 
 ## 模型与致谢
 
