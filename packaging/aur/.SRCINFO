@@ -22,9 +22,9 @@ pkgbase = capswriter-linux
 	source = capswriter-linux.service
 	source = capswriter-linux.uinput.rules
 	source = capswriter-linux.modules-load
-	sha256sums = SKIP
-	sha256sums = SKIP
-	sha256sums = SKIP
-	sha256sums = SKIP
+	sha256sums = 4473bb275f474e3255e73307e82c4aaf714e194cb70b83cf38d6611009ce1d66
+	sha256sums = e2cf79a32e22b99db17f6eb29a2db759861cd231b65f8751b24ba70c7a7e7970
+	sha256sums = 859163efcd384021c8ee0ce262324b1288efcd30f4157376e0910192022cd288
+	sha256sums = a771c9695d7283f7771adc00b680bd27391e6ac00e9fd026f4796067ee9a87eb
 
 pkgname = capswriter-linux
