@@ -260,8 +260,6 @@ namcap capswriter-linux-*.pkg.tar.zst
 
 应用通过 `python -m build --wheel --no-isolation` 构建，再由 `python-installer` 装入包内标准 Python site-packages；Python 公共依赖由 pacman 管理，不在构建时联网下载。模型不随包分发，首次使用自动下载到用户数据目录。
 
-首次注册 AUR 账号、配置 SSH、首次上传以及后续更新版本的完整操作记录见 [packaging/aur/PUBLISHING.md](packaging/aur/PUBLISHING.md)。
-
 ## 模型与致谢
 
 - 原始项目：[HaujetZhao/CapsWriter-Offline](https://github.com/HaujetZhao/CapsWriter-Offline)，MIT License

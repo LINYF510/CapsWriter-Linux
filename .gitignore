@@ -13,3 +13,6 @@ packaging/aur/*.tar.gz
 packaging/aur/*.pkg.tar.zst
 packaging/aur/src/
 packaging/aur/pkg/
+
+# 仅保留 readme 等对外教程文档，其余本地文档不提交到仓库
+packaging/aur/PUBLISHING.md
